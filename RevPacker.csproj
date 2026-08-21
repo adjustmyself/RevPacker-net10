@@ -1,0 +1,68 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <RootNamespace>RevPacker</RootNamespace>
+    <AssemblyName>RevPacker</AssemblyName>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <ApplicationIcon>RevPacker.ico</ApplicationIcon>
+
+    <!-- 這支程式的視窗版面是寫死像素的（欄高、按鈕寬），net48 沒有 manifest 時是
+         DPI unaware，由 Windows 整張點陣放大，所以在任何縮放比例下版面都一樣。
+         .NET 10 的 WinForms 預設會變成 SystemAware，字會照 DPI 變大但寫死的高度不會，
+         在 125%／150% 螢幕上會被裁掉。維持 unaware 才和舊版長得一樣。
+         哪天要把版面改成會跟著縮放，再把這行換成 SystemAware 或 PerMonitorV2。 -->
+    <ApplicationHighDpiMode>DpiUnaware</ApplicationHighDpiMode>
+    <!-- 這兩行等同舊版 Main 裡的 EnableVisualStyles() / SetCompatibleTextRenderingDefault(false)，
+         現在改由 ApplicationConfiguration.Initialize() 統一套用 -->
+    <ApplicationVisualStyles>true</ApplicationVisualStyles>
+    <ApplicationUseCompatibleTextRendering>false</ApplicationUseCompatibleTextRendering>
+
+    <!-- 工具是複製 exe 散佈的，別人手上是哪一版只能靠版本號問出來。
+         改版請動這裡，標題列與「關於」會跟著變。 -->
+    <Version>2.0.0</Version>
+    <Product>RevPacker</Product>
+    <AssemblyTitle>RevPacker — 依版控號打包上機更新檔</AssemblyTitle>
+  </PropertyGroup>
+
+  <!-- ==================================================================
+       發行設定：win-x64 自封裝單一 exe。
+       目標機器不必先裝 .NET，複製一個 RevPacker.exe 過去就能跑。
+         dotnet publish -c Release
+       產物在 bin\Release\net10.0-windows\win-x64\publish\RevPacker.exe
+       ================================================================== -->
+  <PropertyGroup>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <SelfContained>true</SelfContained>
+    <PublishSingleFile>true</PublishSingleFile>
+    <!-- 原生 dll（WinForms 會用到幾個）也折進 exe，否則會散在旁邊 -->
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <!-- 壓縮後約 40MB，不壓約 150MB。代價是第一次啟動慢個零點幾秒 -->
+    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+    <!-- WinForms 不耐 trim，會把反射用到的東西剪掉，別開 -->
+    <PublishTrimmed>false</PublishTrimmed>
+    <!-- 不留這行的話，框架的各語系 resources 會以資料夾形式散在 exe 旁邊，
+         就不是單一檔案了。介面文字本來就全寫死在原始碼，只影響框架自己的例外訊息語系。 -->
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <DebugType>embedded</DebugType>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- exe 圖示由 ApplicationIcon 決定；另外嵌進來給視窗標題列／工作列用 -->
+    <EmbeddedResource Include="RevPacker.ico" />
+    <!-- 單一 exe 要真的只有一個檔，說明檔也嵌進來；
+         「說明 → 使用說明」時解到 %TEMP% 再開（見 MainForm.OpenGuide） -->
+    <EmbeddedResource Include="使用說明.md" LogicalName="RevPacker.使用說明.md" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Remove="output\**" />
+    <None Remove="output\**" />
+    <EmbeddedResource Remove="output\**" />
+  </ItemGroup>
+
+</Project>
